@@ -16,6 +16,36 @@ export default async function DashboardPage() {
   const totalOrders = purchases.length;
   const totalRevenue = purchases.reduce((s, r) => s + Number(r.total), 0);
 
+  // ---- ยอดขายแยกตามเดือน ----
+  const monthNames = [
+    "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.",
+    "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค.",
+  ];
+  const chartColors = [
+    "#38BDF8", "#0EA5E9", "#7DD3FC", "#22C55E", "#FBBF24", "#FB7185",
+    "#A855F7", "#F97316", "#10B981", "#3B82F6", "#F43F5E", "#F59E0B",
+  ];
+  const monthlyTotals = purchases.reduce((acc, r) => {
+    const date = new Date(r.created_at);
+    if (Number.isNaN(date.getTime())) return acc;
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    if (!acc[key]) acc[key] = { year: date.getFullYear(), month: date.getMonth(), revenue: 0 };
+    acc[key].revenue += Number(r.total);
+    return acc;
+  }, {});
+  const monthlySales = Object.entries(monthlyTotals)
+    .map(([key, value]) => ({
+      key,
+      label: `${monthNames[value.month]} ${value.year}`,
+      revenue: value.revenue,
+    }))
+    .sort((a, b) => a.key.localeCompare(b.key))
+    .map((item, index) => ({
+      ...item,
+      color: chartColors[index % chartColors.length],
+    }));
+  const maxRevenue = monthlySales.reduce((max, row) => Math.max(max, row.revenue), 0);
+
   // ---- จัดกลุ่ม "เมนูขายดี" (รวมจำนวนจาน + ยอดต่อเมนู) ----
   const byMenu = {};
   for (const r of purchases) {
@@ -26,6 +56,8 @@ export default async function DashboardPage() {
   const bestSellers = Object.entries(byMenu)
     .map(([name, v]) => ({ name, ...v }))
     .sort((a, b) => b.dishes - a.dishes);
+  const bestSellerChart = bestSellers.slice(0, 6);
+  const maxBestSellerDishes = bestSellerChart.reduce((max, item) => Math.max(max, item.dishes), 0);
 
   // ---- จัดกลุ่ม "โต๊ะที่คึกคัก" (ยอดต่อโต๊ะ) ----
   const byTable = {};
@@ -76,6 +108,56 @@ export default async function DashboardPage() {
             )}
           </tbody>
         </table>
+
+        <div className="chart-grid">
+          <div className="chart-block">
+            <h4 className="chart-title">ยอดขายเปรียบเทียบรายเดือน</h4>
+            {monthlySales.length > 0 ? (
+              <div className="bar-chart">
+                {monthlySales.map((item) => (
+                  <div key={item.key} className="bar-item">
+                    <div className="bar-value">{item.revenue.toLocaleString()} ฿</div>
+                    <div className="bar-column" title={`${item.label} : ${item.revenue.toLocaleString()} ฿`}>
+                      <div
+                        className="bar-fill"
+                        style={{
+                          height: `${maxRevenue ? Math.max((item.revenue / maxRevenue) * 100, 8) : 8}%`,
+                          background: item.color,
+                          boxShadow: `0 0 18px rgba(${parseInt(item.color.slice(1, 3), 16)}, ${parseInt(item.color.slice(3, 5), 16)}, ${parseInt(item.color.slice(5, 7), 16)}, 0.15)`,
+                        }}
+                      />
+                    </div>
+                    <div className="bar-label">{item.label}</div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="muted">ยังไม่มีข้อมูลยอดขายรายเดือน</p>
+            )}
+          </div>
+
+          <div className="chart-block">
+            <h4 className="chart-title">กราฟเมนูขายดี</h4>
+            {bestSellerChart.length > 0 ? (
+              <div className="bar-chart">
+                {bestSellerChart.map((item) => (
+                  <div key={item.name} className="bar-item">
+                    <div className="bar-value">{item.dishes} จาน</div>
+                    <div className="bar-column" title={`${item.name} : ${item.dishes} จาน`}>
+                      <div
+                        className="bar-fill best-seller"
+                        style={{ height: `${maxBestSellerDishes ? Math.max((item.dishes / maxBestSellerDishes) * 100, 8) : 8}%` }}
+                      />
+                    </div>
+                    <div className="bar-label">{item.name}</div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="muted">ยังไม่มีข้อมูลเมนูขายดี</p>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* โต๊ะที่คึกคัก — มิติใหม่จากคอลัมน์ table_number */}
