@@ -33,7 +33,9 @@ export default async function PurchasesPage() {
           {purchases.map((row) => (
             <tr key={row.id}>
               <td>{row.product_name}</td>
-              <td className="td-center">{row.table_number}</td>
+              <td className="td-center">
+                {row.table_number === 0 ? "ซื้อกลับบ้าน" : row.table_number}
+              </td>
               <td className="td-center">{row.quantity}</td>
               <td className="td-right">{Number(row.total).toLocaleString()} ฿</td>
               <td className="td-muted">{new Date(row.created_at).toLocaleString("th-TH")}</td>

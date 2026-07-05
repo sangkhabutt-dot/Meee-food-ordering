@@ -57,8 +57,9 @@ export default function OrderPage() {
   // ---------- ยืนยันสั่ง ----------
   async function confirmOrder() {
     if (cartItems.length === 0 || !tableNumber) return;
-    await placeOrder(cartItems, tableNumber);
-    setFlash(`สั่งอาหาร ${cartCount} จาน ให้โต๊ะ ${tableNumber} เรียบร้อย ✓`);
+    await placeOrder(cartItems, Number(tableNumber));
+    const destination = tableNumber === "0" ? "ซื้อกลับบ้าน" : `โต๊ะ ${tableNumber}`;
+    setFlash(`สั่งอาหาร ${cartCount} จาน ${destination} เรียบร้อย ✓`);
     setCart({});                       // ล้างตะกร้า
     setTimeout(() => setFlash(""), 2500);
   }
@@ -114,7 +115,8 @@ export default function OrderPage() {
           value={tableNumber}
           onChange={(e) => setTableNumber(e.target.value)}
         >
-          <option value="">เลือกโต๊ะ...</option>
+          <option value="">เลือกโต๊ะ / ซื้อกลับบ้าน...</option>
+          <option value="0">ซื้อกลับบ้าน</option>
           {TABLE_NUMBERS.map((n) => (
             <option key={n} value={n}>โต๊ะ {n}</option>
           ))}
